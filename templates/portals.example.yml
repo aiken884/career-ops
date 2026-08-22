@@ -997,6 +997,13 @@ search_queries:
 #   # arbeitsagentur uses for its optional remote pass.
 #   enabled: true
 #
+# - name: 台灣就業通（資訊／軟體／系統）  # Taiwan public employment service
+#   provider: taiwanjobs
+#   taiwanjobs:
+#     jobno: "08"          # 通俗職業 資訊／軟體／系統（default）
+#     count: 1000          # max 1000 per request
+#   enabled: true
+#
 # - name: Job Bank Canada — Software     # Canadian federal jobs service (jobbank.gc.ca)
 #   provider: jobbankca
 #   jobbankca:

@@ -1,0 +1,14 @@
+# 台灣雇主人力成本加乘係數（v1 空殼）
+#
+# 費率會隨年度與投保級距變動。本檔數字全為 0，loaded 等價於月薪（未加乘），
+# 避免把過期法定費率寫進 repo。loaded 計算不是法律意見。
+# 請以勞動部當年度公告覆寫到 config/taiwan-employer-cost-rates.yml。
+#
+# 必填：as_of (YYYY-MM-DD)、labor_insurance_employer、nhis_employer、
+# labor_pension、year_end_months（皆為數字；年終月數 >= 0）。
+
+as_of: 2026-08-22
+labor_insurance_employer: 0
+nhis_employer: 0
+labor_pension: 0
+year_end_months: 0

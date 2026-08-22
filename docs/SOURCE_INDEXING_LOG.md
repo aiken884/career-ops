@@ -10,6 +10,32 @@ Two things this log deliberately is not: a ranking, and a promise. Rule 4 says i
 
 ---
 
+## 台灣就業通 (Taiwan Jobs)
+
+| | |
+|---|---|
+| **Proposed by** | Megapower-internal labor-market slice (this checkout) |
+| **Provider** | `providers/taiwanjobs.mjs` |
+| **PR** | local v1 (not yet upstream) |
+| **Merged** | — |
+| **Status** | Listed in this checkout |
+
+National public employment service, same class as Job Bank Canada / MyCareersFuture / Arbeitsagentur. Sampled 2026-08-22: `jobno=08&count=1000&T=CSV` returned 57 rows over HTTPS with no auth cookie; CSV header used `OCCU_DESC（職務名稱）` / `NT_L（薪資範圍下限）` forms; `URL_QUERY` pointed at `job.taiwanjobs.gov.tw`.
+
+**Rule 1 (real listings, identifiable employer, free for candidates).** Verified: `COMPNAME` names the employer; the Open Data feed is free to read; apply happens on the public job-detail URL.
+
+**Rule 2 (canonical URL).** The feed has no separate employer-ATS field. The emitted URL is the board's own `URL_QUERY` (https://job.taiwanjobs.gov.tw/...), host-allowlisted and never fetched by the provider.
+
+**Rule 3 (complete inventory, no paid placement).** One request walks the occupation code up to the documented 1000-row cap. `jobno=08` sampled well below the cap (57). Hitting exactly 1000 sets `truncated` and prints `WARN: result may be truncated`. No promoted-placement field exists in the payload.
+
+**Rule 4 (operator declared).** 勞動部勞動力發展署, named on data.gov.tw dataset 44062.
+
+**Rule 5 (aggregation stays in core).** The provider reads this source only. Salary roll-up lives in `market-salary.mjs`.
+
+**Also checked:** zero-auth `curl` 200; fetch host pinned to `free.taiwanjobs.gov.tw` with `redirect:'error'`.
+
+---
+
 ## remotli.ch
 
 | | |
