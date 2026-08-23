@@ -344,16 +344,19 @@ export function renderMarketHtml(report) {
   <title>台灣資訊產業薪資參考｜群兆資訊</title>
   <link rel="stylesheet" href="https://www.megapower.asia/ds/megapower.css">
   <style>
-    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: var(--space-8) 0; }
-    @media (max-width: 800px) { .kpis { grid-template-columns: 1fr 1fr; } }
-    .kpi-value { font-size: var(--text-display-md); font-weight: 700; color: var(--color-text); line-height: 1.2; }
-    .kpi-label { color: var(--color-text-muted); margin-top: var(--space-2); font-size: var(--text-sm); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: var(--space-8) 0; align-items: stretch; }
+    @media (max-width: 1100px) { .kpis { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { .kpis { grid-template-columns: 1fr; } }
+    .kpis .card, .dates .card { margin-top: 0; padding: var(--space-4) var(--space-6); }
+    .kpi-value { font-size: var(--text-xl); font-weight: 700; color: var(--color-text); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .kpi-label { color: var(--color-text); margin-top: var(--space-2); font-size: var(--text-sm); word-break: keep-all; }
+    .kpi-meta { color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-2); white-space: nowrap; }
     .lede { font-size: var(--text-lg); color: var(--color-text); max-width: 40em; word-break: keep-all; overflow-wrap: break-word; }
     .meta { color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-4); }
     .logo { height: 36px; width: auto; }
     h1 { margin: var(--space-4) 0 var(--space-2); }
     h2 { margin: 0 0 var(--space-4); }
-    .card + .card { margin-top: var(--space-6); }
+    .section__inner > .card + .card { margin-top: var(--space-6); }
     .stack { display: flex; flex-direction: column; gap: var(--space-4); }
     .dates { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin: var(--space-6) 0; }
     @media (max-width: 640px) { .dates { grid-template-columns: 1fr; } }
@@ -377,7 +380,7 @@ export function renderMarketHtml(report) {
     .bar-row { display: grid; grid-template-columns: 9rem 1fr 2.5rem; gap: var(--space-4); align-items: center; }
     .bar-track { height: 8px; background: var(--color-bg-soft); border-radius: var(--radius-full); overflow: hidden; }
     .bar-fill { height: 100%; background: var(--color-primary); border-radius: var(--radius-full); }
-    .analysis p { margin: 0 0 var(--space-4); }
+    .analysis p { margin: 0 0 var(--space-4); word-break: keep-all; overflow-wrap: break-word; }
     .analysis p:last-child { margin-bottom: 0; }
     .notice { border: 1px solid var(--color-border); background: var(--color-bg-soft); padding: var(--space-4) var(--space-6); border-radius: var(--radius-md); margin: var(--space-6) 0; word-break: keep-all; overflow-wrap: break-word; }
     .notice strong { display: block; margin-bottom: var(--space-2); }
@@ -412,10 +415,26 @@ export function renderMarketHtml(report) {
     <section class="section section--soft">
       <div class="section__inner">
         <div class="kpis">
-          <div class="card"><div class="kpi-value">${obs.length}</div><div class="kpi-label">去重職缺</div></div>
-          <div class="card"><div class="kpi-value">${filled.length}</div><div class="kpi-label">有寫月薪下限（${pubPct}%）</div></div>
-          <div class="card card--accent"><div class="kpi-value">${fmtN(allStats.p50)}</div><div class="kpi-label">開缺下限中位數（NT_L，N=${filled.length}）</div></div>
-          <div class="card"><div class="kpi-value">${freshStats.showMedian ? fmtN(freshStats.p50) : '—'}</div><div class="kpi-label">新鮮缺下限中位（≤30 天，N=${freshStats.filled}）</div></div>
+          <div class="card">
+            <div class="kpi-value">${obs.length}</div>
+            <div class="kpi-label">去重職缺</div>
+            <div class="kpi-meta">22 縣市</div>
+          </div>
+          <div class="card">
+            <div class="kpi-value">${filled.length}</div>
+            <div class="kpi-label">有寫月薪</div>
+            <div class="kpi-meta">${pubPct}% · 下限 NT_L</div>
+          </div>
+          <div class="card card--accent">
+            <div class="kpi-value">${fmtN(allStats.p50)}</div>
+            <div class="kpi-label">下限中位數</div>
+            <div class="kpi-meta">NT_L · N=${filled.length}</div>
+          </div>
+          <div class="card">
+            <div class="kpi-value">${freshStats.showMedian ? fmtN(freshStats.p50) : '—'}</div>
+            <div class="kpi-label">新鮮缺中位</div>
+            <div class="kpi-meta">≤30 天 · N=${freshStats.filled}</div>
+          </div>
         </div>
         <h2>給決策者的三句話</h2>
         <div class="card card--accent analysis">${analysis}</div>

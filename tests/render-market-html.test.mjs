@@ -135,6 +135,15 @@ try {
   if (html.includes('雇用人數') && html.includes('新鮮') && html.includes('職能 × 地區')) {
     pass('PPLX sections (hire-count, recency, function×region) are present');
   } else fail('missing enriched sections');
+
+  if (
+    html.includes('kpi-meta')
+    && html.includes('>下限中位數<')
+    && !html.includes('開缺下限中位數（NT_L')
+    && html.includes('.kpis .card, .dates .card { margin-top: 0;')
+  ) {
+    pass('KPI labels stay short and grid cards do not inherit stacked card margin');
+  } else fail('KPI layout CSS/labels missing');
 } catch (e) {
   fail(`render-market-html tests crashed: ${e.stack || e.message}`);
 }
