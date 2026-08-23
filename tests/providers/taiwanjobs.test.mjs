@@ -134,9 +134,11 @@ try {
     && full[0].salaryMax === 48000
     && full[0].company === '軟訊資訊有限公司'
     && full[0].location === '台北市內湖區'
+    && full[0].hireCount === 1
+    && full[1].hireCount === 2
     && !('salaryMin' in full[1])
     && full[1].salarySkipReason === 'missing') {
-    pass('fixture: numeric range kept; dash salary omitted not invented');
+    pass('fixture: numeric range kept; dash salary omitted not invented; JOB_PERSON → hireCount');
   } else fail(`fixture rows = ${JSON.stringify(full)}`);
 
   const emptyTitle = parseTaiwanJobsCsv('OCCU_DESC,URL_QUERY,NT_L,NT_U,SALARYCD,COMPNAME,CITYNAME\n,https://job.taiwanjobs.gov.tw/x,35000,35000,月薪,Co,台北市\n');
@@ -157,7 +159,7 @@ try {
   const requested = [];
   const csvBody = readFileSync(join(ROOT, 'tests/fixtures/taiwanjobs-fullwidth.csv'), 'utf8');
   const jobs = await taiwanjobs.fetch(
-    { name: '台灣就業通', provider: 'taiwanjobs' },
+    { name: '台灣就業通', provider: 'taiwanjobs', taiwanjobs: { nationwide: false } },
     {
       fetchText: async (url, opts) => {
         requested.push({ url, redirect: opts?.redirect });
@@ -179,7 +181,7 @@ try {
 
   const obsCalls = [];
   const pack = await fetchObservations(
-    { provider: 'taiwanjobs' },
+    { provider: 'taiwanjobs', taiwanjobs: { nationwide: false } },
     { fetchText: async (url, opts) => { obsCalls.push({ url, redirect: opts?.redirect }); return csvBody; } },
   );
   if (pack.meta.count_returned === 2 && pack.meta.truncated === false && pack.observations.length === 2
@@ -196,12 +198,13 @@ try {
   console.error = (...a) => { warns.push(a.join(' ')); };
   try {
     const big = await fetchObservations(
-      { provider: 'taiwanjobs' },
+      { provider: 'taiwanjobs', taiwanjobs: { nationwide: false } },
       { fetchText: async () => thousand },
     );
-    if (big.meta.count_returned === 1000 && big.meta.truncated === true
+    if (big.meta.raw_rows === 1000 && big.meta.truncated === true
+      && big.meta.count_returned === 1
       && warns.some((w) => w.includes('WARN: result may be truncated'))) {
-      pass('count_returned===1000 sets truncated and prints WARN');
+      pass('1000 raw rows set truncated; count_returned is unique URLs');
     } else fail(`truncated = ${JSON.stringify({ meta: big.meta, warns })}`);
   } finally {
     console.error = origErr;
@@ -211,6 +214,27 @@ try {
   if (mapped.every((j) => !('salaryMin' in j) && j.title && j.url)) {
     pass('observationsToJobs strips salary from Job shape');
   } else fail(`mapped = ${JSON.stringify(mapped)}`);
+
+  const cityA = 'OCCU_DESC,URL_QUERY,NT_L,NT_U,SALARYCD,COMPNAME,CITYNAME\n工程師,https://job.taiwanjobs.gov.tw/Internet/jobwanted/JobDetail.aspx?EMPLOYER_ID=1&HIRE_ID=2,35000,35000,月薪,Co,台北市\n';
+  const cityB = 'OCCU_DESC,URL_QUERY,NT_L,NT_U,SALARYCD,COMPNAME,CITYNAME\n工程師,https://job.taiwanjobs.gov.tw/Internet/jobwanted/JobDetail.aspx?EMPLOYER_ID=1&HIRE_ID=2,35000,35000,月薪,Co,台北市\n網管,https://job.taiwanjobs.gov.tw/Internet/jobwanted/JobDetail.aspx?EMPLOYER_ID=9&HIRE_ID=9,40000,40000,月薪,Co,新竹市\n';
+  const cityUrls = [];
+  const merged = await fetchObservations(
+    { provider: 'taiwanjobs', taiwanjobs: { cities: ['01', '12'] } },
+    {
+      sleep: async () => {},
+      fetchText: async (url) => {
+        cityUrls.push(new URL(url).searchParams.get('city'));
+        return cityUrls.length === 1 ? cityA : cityB;
+      },
+    },
+  );
+  if (
+    cityUrls[0] === '01' && cityUrls[1] === '12'
+    && merged.observations.length === 2
+    && merged.meta.count_returned === 2
+  ) {
+    pass('nationwide city fan-out dedupes by URL');
+  } else fail(`city fan-out = ${JSON.stringify({ cityUrls, n: merged.observations.length, meta: merged.meta })}`);
 
   if (DEFAULT_SALARY_FLOOR === 15000) pass('DEFAULT_SALARY_FLOOR is 15000');
   else fail(`floor = ${DEFAULT_SALARY_FLOOR}`);

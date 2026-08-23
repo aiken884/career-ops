@@ -42,12 +42,20 @@ export const DEFAULT_SALARY_FLOOR = 15_000;
 export const SALARY_FLOOR_AS_OF = '2026-08-22';
 export const MAX_COUNT = 1000;
 export const SOURCE_ID = 'taiwanjobs';
+/** Official 台灣就業通 city= codes (介接說明). Omit city → feed defaults to 台北. */
+export const TAIWAN_CITY_CODES = Object.freeze([
+  '01', '31', '11', '33', '12', '34', '35', '13', '38', '37', '39',
+  '14', '40', '15', '02', '43', '32', '45', '46', '44', '23', '24',
+]);
+const CITY_RE = /^\d{2}$/;
+const CITY_DELAY_MS = 200;
 
 const JOBNO_RE = /^\d{2,6}$/;
 
 const FIELD_KEYS = [
   'OCCU_DESC', 'COMPNAME', 'CITYNAME', 'URL_QUERY', 'NT_L', 'NT_U',
   'SALARYCD', 'JOB_DETAIL', 'EXPERIENCE', 'EDGRDESC', 'TRANDATE', 'WK_TYPE',
+  'JOB_PERSON',
 ];
 
 /**
@@ -163,7 +171,7 @@ export function assertObservationUrl(raw) {
 }
 
 /**
- * @param {{ jobno?: string, count?: number, format?: 'csv'|'xml' }} [opts]
+ * @param {{ jobno?: string, count?: number, format?: 'csv'|'xml', city?: string }} [opts]
  * @returns {string}
  */
 export function buildTaiwanJobsUrl(opts = {}) {
@@ -174,6 +182,9 @@ export function buildTaiwanJobsUrl(opts = {}) {
   const url = new URL(FEED_PATH, FEED_ORIGIN);
   url.searchParams.set('jobno', jobno);
   url.searchParams.set('count', String(count));
+  if (typeof opts.city === 'string' && CITY_RE.test(opts.city)) {
+    url.searchParams.set('city', opts.city);
+  }
   if (opts.format !== 'xml') url.searchParams.set('T', 'CSV');
   return assertTaiwanJobsUrl(url.href);
 }
@@ -246,6 +257,12 @@ export function interpretSalary({ ntL, ntU, salaryCd, floor = DEFAULT_SALARY_FLO
  * @param {{ jobno?: string, salaryFloor?: number }} [opts]
  * @returns {object|null}
  */
+function parseHireCount(raw) {
+  const n = Number(String(raw ?? '').replace(/,/g, '').trim());
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return Math.trunc(n);
+}
+
 export function normalizeTaiwanJobsRow(fields, opts = {}) {
   const title = String(fields.OCCU_DESC ?? '').trim();
   if (!title) return null;
@@ -271,6 +288,7 @@ export function normalizeTaiwanJobsRow(fields, opts = {}) {
     experience: String(fields.EXPERIENCE ?? '').trim(),
     education: String(fields.EDGRDESC ?? '').trim(),
     updatedOn: String(fields.TRANDATE ?? '').trim(),
+    hireCount: parseHireCount(fields.JOB_PERSON),
   };
 }
 
@@ -378,7 +396,7 @@ export function observationsToJobs(observations) {
 
 /**
  * @param {any} entry
- * @returns {{ jobno: string, count: number, format: 'csv'|'xml', salaryFloor: number }}
+ * @returns {{ jobno: string, count: number, format: 'csv'|'xml', salaryFloor: number, cities: string[] }}
  */
 export function parseTaiwanJobsConfig(entry) {
   const cfg = (entry && entry.taiwanjobs) || {};
@@ -395,7 +413,16 @@ export function parseTaiwanJobsConfig(entry) {
     }
     salaryFloor = n;
   }
-  return { jobno, count, format, salaryFloor };
+  /** @type {string[]} */
+  let cities;
+  if (Array.isArray(cfg.cities)) {
+    cities = cfg.cities.filter((c) => typeof c === 'string' && CITY_RE.test(c.trim())).map((c) => c.trim());
+  } else if (cfg.nationwide === false) {
+    cities = [];
+  } else {
+    cities = [...TAIWAN_CITY_CODES];
+  }
+  return { jobno, count, format, salaryFloor, cities };
 }
 
 /**
@@ -407,25 +434,54 @@ export async function fetchObservations(entry, ctx) {
   const cfg = parseTaiwanJobsConfig(entry);
   if (typeof ctx?.maxPages === 'number' && ctx.maxPages > 0) {
     cfg.count = Math.min(cfg.count, intInRange(ctx.maxPages, cfg.count, 1, MAX_COUNT));
+    if (ctx.maxPages === 1) cfg.cities = cfg.cities.slice(0, 1);
   }
-  const queryUrl = buildTaiwanJobsUrl({ jobno: cfg.jobno, count: cfg.count, format: cfg.format });
   if (typeof ctx?.fetchText !== 'function') {
     throw new Error('taiwanjobs: ctx.fetchText is required');
   }
-  const body = await ctx.fetchText(queryUrl, { redirect: 'error', timeoutMs: 30_000 });
-  const parsed = cfg.format === 'xml'
+  const cityList = cfg.cities.length ? cfg.cities : [null];
+  const parseBody = (body) => (cfg.format === 'xml'
     ? parseTaiwanJobsXmlDetailed(body, { jobno: cfg.jobno, salaryFloor: cfg.salaryFloor })
-    : parseTaiwanJobsCsvDetailed(body, { jobno: cfg.jobno, salaryFloor: cfg.salaryFloor });
-  const truncated = parsed.rowCount === MAX_COUNT;
+    : parseTaiwanJobsCsvDetailed(body, { jobno: cfg.jobno, salaryFloor: cfg.salaryFloor }));
+
+  /** @type {Map<string, object>} */
+  const byUrl = new Map();
+  let rawRows = 0;
+  let truncated = false;
+  const queryUrls = [];
+
+  for (let i = 0; i < cityList.length; i++) {
+    const city = cityList[i];
+    const queryUrl = buildTaiwanJobsUrl({
+      jobno: cfg.jobno,
+      count: cfg.count,
+      format: cfg.format,
+      ...(city ? { city } : {}),
+    });
+    queryUrls.push(queryUrl);
+    if (i > 0 && typeof ctx.sleep === 'function') await ctx.sleep(CITY_DELAY_MS);
+    else if (i > 0) await new Promise((res) => setTimeout(res, CITY_DELAY_MS));
+    const body = await ctx.fetchText(queryUrl, { redirect: 'error', timeoutMs: 30_000 });
+    const parsed = parseBody(body);
+    rawRows += parsed.rowCount;
+    if (parsed.rowCount === MAX_COUNT) truncated = true;
+    for (const obs of parsed.observations) {
+      if (!byUrl.has(obs.url)) byUrl.set(obs.url, obs);
+    }
+  }
+
   if (truncated) {
     console.error('WARN: result may be truncated, consider adding city pagination');
   }
+  const observations = [...byUrl.values()];
   return {
-    observations: parsed.observations,
+    observations,
     meta: {
-      query_url: queryUrl,
+      query_url: queryUrls[0],
+      query_urls: queryUrls,
       fetched_at: new Date().toISOString(),
-      count_returned: parsed.rowCount,
+      count_returned: observations.length,
+      raw_rows: rawRows,
       truncated,
     },
   };

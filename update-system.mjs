@@ -230,6 +230,7 @@ const SYSTEM_PATHS = [
   'rejection-latency.mjs',
   'salary-gap.mjs',
   'market-salary.mjs',
+  'render-market-html.mjs',
   'negotiation-roi.mjs',
   'funnel-velocity.mjs',
   'assessment-log.mjs',
