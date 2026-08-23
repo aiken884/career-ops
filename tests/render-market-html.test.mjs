@@ -144,6 +144,14 @@ try {
   ) {
     pass('KPI labels stay short and grid cards do not inherit stacked card margin');
   } else fail('KPI layout CSS/labels missing');
+
+  if (
+    html.includes('class="nowrap"')
+    && html.includes('nowrap">不能當員工調薪表<')
+    && !html.includes('筆有月薪（N=')
+  ) {
+    pass('nowrap tokens cover 調薪表; lede does not trail-wrap N=');
+  } else fail('nowrap / lede wrap guards missing');
 } catch (e) {
   fail(`render-market-html tests crashed: ${e.stack || e.message}`);
 }

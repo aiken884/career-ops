@@ -33,6 +33,12 @@ function fmtD(d) {
   if (/^\d{8}$/.test(s)) return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
   return s || '—';
 }
+function nw(s) {
+  return `<span class="nowrap">${esc(s)}</span>`;
+}
+function nwHtml(inner) {
+  return `<span class="nowrap">${inner}</span>`;
+}
 
 /** Keyword cluster on OCCU_DESC. Order matters: 駐點 before 維運, 資安 before MIS. */
 export function cluster(title) {
@@ -293,11 +299,11 @@ export function renderMarketHtml(report) {
     .filter((b) => b.n > 0);
 
   const analysis = `
-    <p><strong>30 秒結論。</strong>這份是台灣就業通（政府就業服務板）資訊類職缺的<strong>開缺下限</strong>，<strong>不是 104、不是到手薪、不能當科技業行情、不能當員工調薪表</strong>。有公開月薪的 ${filled.length} 筆裡，下限中位數 <strong>${fmtN(allStats.p50)}</strong>（NT_L，N=${filled.length}，快照 ${esc(whenLocal)}）。${floorN ? `排除 ≤ ${fmtN(FLOOR_MARK)} 標記後為 ${cellMedian(exFloor)}。` : `本批沒有 NT_L ≤ ${fmtN(FLOOR_MARK)} 的職缺。`}排除 ≤30,000 後為 ${cellMedian(exNear)}。</p>
-    <p><strong>群兆估駐點／維運：</strong>對得上的帶是「駐點／現場」${cellMedian(mspOnsite)}、「維運／MIS」${cellMedian(mspOps)}。這是雇主公開開出的<strong>最低薪錨點</strong>，內部成本還要加勞健保、勞退、管銷，不能直接當客戶報價。本表<strong>不發明</strong>加乘後的報價帶。</p>
-    <p><strong>不要混報：</strong>軟體開發 ${cellMedian(mspDev)}，通常高於駐點。混進駐點報價會讓客戶預期錯置。資安職缺 ${mspSec.n} 筆、有薪 ${mspSec.filled} 筆，${mspSec.showMedian ? `中位 ${fmtN(mspSec.p50)}（有薪 N=${mspSec.filled}）` : '有薪不足 5 筆，不引用中位數，改個案詢價'}。</p>
-    <p><strong>怎麼讀中位數。</strong>NT_L 是職缺上的月薪下限，不是談成的薪。約 ${pubPct}% 職缺公開此數字；其餘常寫「經常性薪資達 4 萬以上」，通常更像正職 IT，會讓「有寫薪」的中位數偏低。下限 ≤30,000 者 ${nearFloorN} 筆（有薪的 ${filled.length ? Math.round(nearFloorN / filled.length * 100) : 0}%）。報價優先看「新鮮缺」中位 ${cellMedian(freshStats)}。</p>
-    <p><strong>南部略高</strong>（${cellMedian(southMix)}）不一定是「南部比較貴」，可能是職能組成不同：南部軟體開發 ${southSoft.n} 筆（有薪 ${southSoft.filled}）、維運／MIS ${southOps.n} 筆（有薪 ${southOps.filled}）；北部維運／MIS ${northOps.n} 筆。交叉表有薪 N≥5 才給中位數。</p>
+    <p><strong>30 秒結論。</strong>這份是台灣就業通（政府就業服務板）資訊類職缺的<strong>開缺下限</strong>，<strong>${nw('不是 104')}、${nw('不是到手薪')}、${nw('不能當科技業行情')}、${nw('不能當員工調薪表')}</strong>。有公開月薪的 ${filled.length} 筆裡，下限中位數為 ${nwHtml(`<strong>${fmtN(allStats.p50)}</strong>（NT_L，N=${filled.length}）`)}，快照 ${nw(whenLocal)}。${floorN ? `排除 ${nw(`≤ ${fmtN(FLOOR_MARK)}`)} 標記後，中位數是 ${nw(cellMedian(exFloor))}。` : `本批沒有 ${nw(`NT_L ≤ ${fmtN(FLOOR_MARK)}`)} 的職缺。`}排除 ${nw('≤30,000')} 後，中位數是 ${nw(cellMedian(exNear))}。</p>
+    <p><strong>群兆估駐點／維運：</strong>對得上的帶是「駐點／現場」${nw(cellMedian(mspOnsite))}、「維運／MIS」${nw(cellMedian(mspOps))}。這是雇主公開開出的<strong>最低薪錨點</strong>，內部成本還要加勞健保、勞退、管銷，不能直接當客戶報價。本表<strong>不發明</strong>加乘後的報價帶。</p>
+    <p><strong>不要混報：</strong>軟體開發 ${nw(cellMedian(mspDev))}，通常高於駐點。混進駐點報價會讓客戶預期錯置。資安職缺 ${mspSec.n} 筆、有薪 ${mspSec.filled} 筆，${mspSec.showMedian ? `中位 ${nw(`${fmtN(mspSec.p50)}（有薪 N=${mspSec.filled}）`)}` : '有薪不足 5 筆，不引用中位數，改個案詢價'}。</p>
+    <p><strong>怎麼讀中位數。</strong>${nw('NT_L')} 是職缺上的月薪下限，不是談成的薪。約 ${pubPct}% 職缺公開此數字；其餘常寫「經常性薪資達 4 萬以上」，通常更像正職 IT，會讓「有寫薪」的中位數偏低。下限 ${nw('≤30,000')} 者 ${nearFloorN} 筆（有薪的 ${filled.length ? Math.round(nearFloorN / filled.length * 100) : 0}%）。報價優先看「新鮮缺」中位 ${nw(cellMedian(freshStats))}。</p>
+    <p><strong>南部略高</strong>（${nw(cellMedian(southMix))}）不一定是「南部比較貴」，可能是職能組成不同：南部軟體開發 ${southSoft.n} 筆（有薪 ${southSoft.filled}）、維運／MIS ${southOps.n} 筆（有薪 ${southOps.filled}）；北部維運／MIS ${northOps.n} 筆。交叉表有薪 ${nw('N≥5')} 才給中位數。</p>
     ${outlierN ? `<p>上限 &gt; 10 萬者 ${outlierN} 筆，多為獎金／業務，不進入工程師上限與帶寬統計。</p>` : ''}
   `;
 
@@ -351,7 +357,8 @@ export function renderMarketHtml(report) {
     .kpi-value { font-size: var(--text-xl); font-weight: 700; color: var(--color-text); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .kpi-label { color: var(--color-text); margin-top: var(--space-2); font-size: var(--text-sm); word-break: keep-all; }
     .kpi-meta { color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-2); white-space: nowrap; }
-    .lede { font-size: var(--text-lg); color: var(--color-text); max-width: 40em; word-break: keep-all; overflow-wrap: break-word; }
+    .lede { font-size: var(--text-lg); color: var(--color-text); overflow-wrap: break-word; }
+    .nowrap { white-space: nowrap; }
     .meta { color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-4); }
     .logo { height: 36px; width: auto; }
     h1 { margin: var(--space-4) 0 var(--space-2); }
@@ -380,7 +387,7 @@ export function renderMarketHtml(report) {
     .bar-row { display: grid; grid-template-columns: 9rem 1fr 2.5rem; gap: var(--space-4); align-items: center; }
     .bar-track { height: 8px; background: var(--color-bg-soft); border-radius: var(--radius-full); overflow: hidden; }
     .bar-fill { height: 100%; background: var(--color-primary); border-radius: var(--radius-full); }
-    .analysis p { margin: 0 0 var(--space-4); word-break: keep-all; overflow-wrap: break-word; }
+    .analysis p { margin: 0 0 var(--space-4); overflow-wrap: break-word; }
     .analysis p:last-child { margin-bottom: 0; }
     .notice { border: 1px solid var(--color-border); background: var(--color-bg-soft); padding: var(--space-4) var(--space-6); border-radius: var(--radius-md); margin: var(--space-6) 0; word-break: keep-all; overflow-wrap: break-word; }
     .notice strong { display: block; margin-bottom: var(--space-2); }
@@ -393,10 +400,10 @@ export function renderMarketHtml(report) {
       <img class="logo" src="https://www.megapower.asia/ds/logo/logo-full-light.png" alt="群兆資訊">
       <p class="meta">群兆資訊內部 · 資訊產業薪資參考 · 接案人力估算 · 不是員工薪酬表</p>
       <h1>台灣資訊產業薪資參考</h1>
-      <p class="lede">台灣就業通公開資訊類職缺的<strong>開缺下限</strong>觀察。22 縣市去重 ${obs.length} 筆，其中 ${filled.length} 筆有月薪（N=${filled.length}）。</p>
+      <p class="lede">台灣就業通公開資訊類職缺的<strong>開缺下限</strong>觀察。22 縣市去重 ${obs.length} 筆，其中 ${filled.length} 筆有月薪。</p>
       <div class="notice">
         <strong>資料定位（請先讀）</strong>
-        來源是勞動部台灣就業通 Open Data，不是 104。數字是雇主在職缺上寫的月薪下限（NT_L），不是到手薪、不是科技大廠行情。有薪中位數僅基於有填數字的職缺（N=${filled.length}，快照 ${esc(whenLocal)}，TRANDATE ${esc(dateMin)}～${esc(dateMax)}）。樣本少於 5 筆有薪者不顯示中位數。不得對外當「台灣 IT 市場薪資」引用，也不得當內部調薪依據。
+        來源是勞動部台灣就業通 Open Data，不是 104。數字是雇主在職缺上寫的月薪下限（${nw('NT_L')}），不是到手薪、不是科技大廠行情。有薪中位數僅基於有填數字的職缺（${nw(`N=${filled.length}`)}，快照 ${nw(whenLocal)}，TRANDATE ${nw(`${dateMin}～${dateMax}`)}）。樣本少於 5 筆有薪者不顯示中位數。不得對外當「台灣 IT 市場薪資」引用，也不得當內部調薪依據。
       </div>
       <div class="dates">
         <div class="card card--accent">
