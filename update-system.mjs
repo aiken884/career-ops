@@ -231,6 +231,7 @@ const SYSTEM_PATHS = [
   'salary-gap.mjs',
   'market-salary.mjs',
   'render-market-html.mjs',
+  'serve-market-html.mjs',
   'negotiation-roi.mjs',
   'funnel-velocity.mjs',
   'assessment-log.mjs',

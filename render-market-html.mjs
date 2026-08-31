@@ -795,6 +795,8 @@ async function main() {
   });
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, html, 'utf8');
+  const stable = join(ROOT, 'output', 'taiwan-labor-market.html');
+  if (out !== stable) writeFileSync(stable, html, 'utf8');
   console.log(`wrote ${out} (${observations.length} jobs)`);
 }
 

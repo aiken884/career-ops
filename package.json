@@ -39,6 +39,7 @@
     "salary:json": "node market-salary.mjs",
     "salary:write": "node market-salary.mjs --summary --write",
     "salary:html": "node render-market-html.mjs",
+    "salary:serve": "node serve-market-html.mjs",
     "scan:full": "node scan-ats-full.mjs",
     "scan:seeds": "node scan-ats-full.mjs --seeds yc,a16z",
     "scan:yc": "node scan-ats-full.mjs --seeds yc",
