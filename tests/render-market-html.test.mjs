@@ -1,6 +1,7 @@
 // tests/render-market-html.test.mjs
 import { pass, fail, ROOT } from './helpers.mjs';
 import { join } from 'path';
+import { readFileSync } from 'fs';
 import { pathToFileURL } from 'url';
 
 console.log('\nrender-market-html briefing');
@@ -152,6 +153,11 @@ try {
   ) {
     pass('nowrap tokens cover 調薪表; lede does not trail-wrap N=');
   } else fail('nowrap / lede wrap guards missing');
+
+  const src = readFileSync(join(ROOT, 'render-market-html.mjs'), 'utf8');
+  if (src.includes('taiwan-labor-market-${localToday()}') && !src.includes('taiwan-labor-market-2026-08-23.html')) {
+    pass('default HTML out path is localToday, not a pinned snapshot date');
+  } else fail('default out path still looks pinned to 2026-08-23');
 } catch (e) {
   fail(`render-market-html tests crashed: ${e.stack || e.message}`);
 }

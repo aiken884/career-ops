@@ -15,6 +15,7 @@ import {
   SOURCE_ID,
 } from './providers/taiwanjobs.mjs';
 import { rollUpSalaries, regionOf, loadEmployerCostRates } from './market-salary.mjs';
+import { localToday } from './lib/local-today.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 
@@ -763,7 +764,7 @@ export function renderMarketHtml(report) {
 async function main() {
   const args = process.argv.slice(2);
   const outIdx = args.indexOf('--out');
-  const out = outIdx !== -1 ? args[outIdx + 1] : join(ROOT, 'output', 'taiwan-labor-market-2026-08-23.html');
+  const out = outIdx !== -1 ? args[outIdx + 1] : join(ROOT, 'output', `taiwan-labor-market-${localToday()}.html`);
   const fixtureIdx = args.indexOf('--fixture');
   let observations;
   let meta;
